@@ -117,7 +117,7 @@ class SecurityFlowTests {
         String expiredToken = jwt.issue((AccountPrincipal) principal, Instant.now().minus(Duration.ofHours(2))).value();
         mvc.perform(get("/api/me").header("Authorization", "Bearer " + expiredToken)).andExpect(status().isUnauthorized());
 
-        JwtService foreign = new JwtService("another-secret-with-more-than-32-bytes-000000", Duration.ofMinutes(5));
+        JwtService foreign = new JwtService("another-secret-with-more-than-32-bytes-000000", Duration.ofMinutes(5), false);
         String foreignToken = foreign.issue((AccountPrincipal) principal).value();
         mvc.perform(get("/api/me").header("Authorization", "Bearer " + foreignToken)).andExpect(status().isUnauthorized());
     }

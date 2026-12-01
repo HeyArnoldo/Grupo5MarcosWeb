@@ -78,7 +78,7 @@ Autenticación, autorización y JWT con **Spring Security 7** (`spring-boot-star
 - **Autenticación:** `AccountUserDetailsService` (un `UserDetailsService` sobre `AccountRepository`) y `DaoAuthenticationProvider` con `BCryptPasswordEncoder`. El formulario `/login` y `POST /api/auth/login` usan el mismo `LoginService`.
 - **Autorización:** `/admin/**` → `hasRole("ADMIN")`, `/cliente/**` → `hasRole("CLIENT")`, `/api/admin/**` → `hasRole("ADMIN")`. Un visitante anónimo es redirigido a `/login` (API: `401`); un rol incorrecto va a `/login` (API: `403`). Las páginas públicas, los estáticos y `/api/v1/destinos/**` no exigen sesión.
 - **Token:** claims `iss`, `sub` (id de cuenta), `iat`, `exp` y `role`. En cada petición se vuelve a leer la cuenta: una cuenta eliminada o con otro rol deja de funcionar. «Salir» (`POST /logout`) borra la cookie.
-- **Configuración:** `paway.jwt.secret` (`PAWAY_JWT_SECRET`) y `paway.jwt.expiration` (`PAWAY_JWT_EXPIRATION`). El secreto por defecto es solo para desarrollo y se avisa en el log.
+- **Configuración:** `paway.jwt.secret` (`PAWAY_JWT_SECRET`) y `paway.jwt.expiration` (`PAWAY_JWT_EXPIRATION`). El secreto por defecto es solo para desarrollo: se avisa en el log y la aplicación no arranca con él si `PAWAY_COOKIE_SECURE=true` (como en la imagen Docker).
 - La sesión HTTP del servidor ya no autentica: solo guarda el token CSRF y datos temporales de formularios (cotización pendiente, tokens del libro de reclamaciones).
 
 Ejemplo con el perfil local (`admin@paway.local` / `Admin12345!`, solo para H2 en memoria):
@@ -115,10 +115,10 @@ Desde `Paway`, con Docker Desktop iniciado:
 
 ```powershell
 docker build -t paway:local .
-docker run --rm --name paway -p 8080:8080 --add-host=host.docker.internal:host-gateway -e PAWAY_DB_URL=jdbc:postgresql://host.docker.internal:5440/paway -e PAWAY_ADMIN_EMAIL=admin@paway.local -e PAWAY_ADMIN_PASSWORD paway:local
+docker run --rm --name paway -p 8080:8080 --add-host=host.docker.internal:host-gateway -e PAWAY_DB_URL=jdbc:postgresql://host.docker.internal:5440/paway -e PAWAY_JWT_SECRET -e PAWAY_ADMIN_EMAIL=admin@paway.local -e PAWAY_ADMIN_PASSWORD paway:local
 ```
 
-Para Coolify: Build Pack **Dockerfile**, Base Directory **`/Paway`**, Dockerfile Location **`/Dockerfile`** y puerto **`8080`**. La ruta de salud es **`/actuator/health`**. Define `PAWAY_ADMIN_EMAIL`, `PAWAY_ADMIN_PASSWORD` (secreto) y `PAWAY_COOKIE_SECURE=true`.
+Para Coolify: Build Pack **Dockerfile**, Base Directory **`/Paway`**, Dockerfile Location **`/Dockerfile`** y puerto **`8080`**. La ruta de salud es **`/actuator/health`**. Define `PAWAY_JWT_SECRET` (secreto), `PAWAY_ADMIN_EMAIL` y `PAWAY_ADMIN_PASSWORD` (secreto). La imagen ya fija `PAWAY_COOKIE_SECURE=true` y no arranca sin `PAWAY_JWT_SECRET`.
 
 La [guía de despliegue](docs/deployment.md) detalla la configuración y la conexión con un recurso PostgreSQL de Coolify.
 

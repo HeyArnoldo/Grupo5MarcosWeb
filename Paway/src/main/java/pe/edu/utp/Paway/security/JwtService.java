@@ -38,13 +38,19 @@ public class JwtService {
     private final Duration expiration;
 
     public JwtService(@Value("${paway.jwt.secret}") String secret,
-            @Value("${paway.jwt.expiration:PT1H}") Duration expiration) {
+            @Value("${paway.jwt.expiration:PT1H}") Duration expiration,
+            @Value("${paway.jwt.cookie-secure:false}") boolean cookieSecure) {
         byte[] bytes = secret.getBytes(StandardCharsets.UTF_8);
         if (bytes.length < MIN_SECRET_BYTES) {
             throw new IllegalStateException("paway.jwt.secret must have at least " + MIN_SECRET_BYTES
                     + " bytes (256 bits) for HS256.");
         }
-        if (secret.startsWith("paway-dev-only")) {
+        boolean devSecret = secret.startsWith("paway-dev-only");
+        if (devSecret && cookieSecure) {
+            // Secure cookies mean an HTTPS deployment: the public dev secret would let anyone forge tokens.
+            throw new IllegalStateException("PAWAY_JWT_SECRET must be set when PAWAY_COOKIE_SECURE=true.");
+        }
+        if (devSecret) {
             log.warn("Using the development JWT secret: set PAWAY_JWT_SECRET in production.");
         }
         SecretKey key = new SecretKeySpec(bytes, "HmacSHA256");
