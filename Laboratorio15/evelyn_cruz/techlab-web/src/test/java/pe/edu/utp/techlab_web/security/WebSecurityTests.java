@@ -17,10 +17,12 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import pe.edu.utp.techlab_web.config.JwtConfig;
 import pe.edu.utp.techlab_web.config.SecurityConfig;
 import pe.edu.utp.techlab_web.controller.CourseViewController;
 import pe.edu.utp.techlab_web.controller.LoginController;
@@ -28,17 +30,13 @@ import pe.edu.utp.techlab_web.dto.CategoryDto;
 import pe.edu.utp.techlab_web.dto.CourseDto;
 import pe.edu.utp.techlab_web.dto.CourseInputDto;
 import pe.edu.utp.techlab_web.service.CourseService;
-import pe.edu.utp.techlab_web.web.GlobalViewModel;
 
-@WebMvcTest({
-    CourseViewController.class,
-    LoginController.class,
-    GlobalViewModel.class
-})
-@Import(SecurityConfig.class)
+@WebMvcTest({ CourseViewController.class, LoginController.class })
+@Import({ SecurityConfig.class, JwtConfig.class })
 @TestPropertySource(properties = {
-    "app.security.demo-username=docente",
-    "app.security.demo-password=Laboratorio-S13-Temporal!"
+        "app.jwt.secret-base64=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+        "app.jwt.issuer=https://techlab.local",
+        "app.jwt.audience=techlab-api"
 })
 class WebSecurityTests {
 
@@ -46,12 +44,13 @@ class WebSecurityTests {
     private MockMvc mvc;
     @MockitoBean
     private CourseService service;
+    @MockitoBean
+    private UserDetailsService users;
 
     @BeforeEach
     void prepararDatos() {
         given(service.listarCategorias()).willReturn(List.of(
-                new CategoryDto(2L, "Back-end")
-        ));
+                new CategoryDto(2L, "Back-end")));
     }
 
     @Test
@@ -69,8 +68,14 @@ class WebSecurityTests {
     }
 
     @Test
-    void usuarioAutenticadoAbreFormulario() throws Exception {
-        mvc.perform(get("/cursos/nuevo").with(user("docente")))
+    void estudianteNoPuedeAbrirElFormulario() throws Exception {
+        mvc.perform(get("/cursos/nuevo").with(user("estudiante").roles("USER")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void administradorAbreElFormulario() throws Exception {
+        mvc.perform(get("/cursos/nuevo").with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(view().name("cursos/formulario"));
     }
@@ -78,7 +83,7 @@ class WebSecurityTests {
     @Test
     void postSinCsrfEsRechazado() throws Exception {
         mvc.perform(post("/cursos")
-                .with(user("docente"))
+                .with(user("admin").roles("ADMIN"))
                 .param("titulo", "Seguridad web")
                 .param("horas", "24")
                 .param("categoriaId", "2"))
@@ -86,12 +91,23 @@ class WebSecurityTests {
     }
 
     @Test
-    void postAutenticadoConCsrfContinuaAlControlador() throws Exception {
+    void postDeEstudianteConCsrfEsRechazado() throws Exception {
+        mvc.perform(post("/cursos")
+                .with(user("estudiante").roles("USER"))
+                .with(csrf())
+                .param("titulo", "Seguridad web")
+                .param("horas", "24")
+                .param("categoriaId", "2"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void postDeAdministradorConCsrfContinuaAlControlador() throws Exception {
         given(service.crear(any(CourseInputDto.class)))
                 .willReturn(new CourseDto(8L, "Seguridad web", 24, 2L, "Back-end"));
 
         mvc.perform(post("/cursos")
-                .with(user("docente"))
+                .with(user("admin").roles("ADMIN"))
                 .with(csrf())
                 .param("titulo", "Seguridad web")
                 .param("horas", "24")
