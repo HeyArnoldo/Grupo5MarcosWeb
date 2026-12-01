@@ -95,6 +95,23 @@ public class AccountService {
         return accounts.findById(accountId).map(this::view);
     }
 
+    /** What Spring Security needs to authenticate an account: its view plus email and BCrypt hash. */
+    public record Credentials(SignedIn account, String email, String passwordHash) { }
+
+    @Transactional(readOnly = true)
+    public Optional<Credentials> findCredentials(String email) {
+        return accounts.findByEmail(normalizeEmail(email)).map(this::credentials);
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<Credentials> findCredentials(long accountId) {
+        return accounts.findById(accountId).map(this::credentials);
+    }
+
+    private Credentials credentials(AccountEntity account) {
+        return new Credentials(view(account), account.getEmail(), account.getPasswordHash());
+    }
+
     /**
      * Creates the ADMIN account unless it already exists; returns whether it was created.
      * Throws {@link IllegalStateException} when the address belongs to a client account.
