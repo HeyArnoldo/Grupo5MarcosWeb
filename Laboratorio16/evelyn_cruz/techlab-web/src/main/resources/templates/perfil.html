@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi sesión</title>
+</head>
+
+<body>
+    <main id="contenido">
+        <section aria-labelledby="perfil-title">
+            <h1 id="perfil-title">Mi sesión</h1>
+            <p>
+                Sesión iniciada como <strong
+                    th:text="${security != null ? security.username : #authentication.name}">docente</strong>.
+            </p>
+            <p>
+                Este nombre proviene del contexto de seguridad de Spring Security, que guarda
+                la identidad autenticada mientras dura la sesión.
+            </p>
+        </section>
+    </main>
+</body>
+
+</html>

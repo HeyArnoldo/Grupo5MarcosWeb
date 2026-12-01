@@ -1,0 +1,59 @@
+🎬 Guion Oficial para Actuación en Vivo
+
+Título: "Backstage Pass: El Token de oro de BTS"
+Duración estimada: 3 - 4 minutos
+Materiales recomendados: Una laptop o carpeta (Taquilla), una lupa gigante (o binoculares), un marcador negro gigante, una tarjeta roja de árbitro, y un Pase JWT Gigante (hecho con tres cartulinas unidas verticalmente: Rosa arriba, Azul al medio, Dorada abajo).
+
+👥 Personajes y Elenco
+
+* Persona 1 (Army / Frontend): Entusiasta, exagerada y muy expresiva. Viste una playera de la banda o sostiene un Army Bomb (barra luminosa).
+* Persona 2 (Staff BigHit / Auth Server): Corporativo, amable pero eficiente. Trabaja detrás de la taquilla.
+* Persona 3 (Guardia / Spring Security Filter): Imponente, serio, usa lentes oscuros y actúa de forma robótica y estricta.
+
+🎭 ACTO ÚNICO
+
+
+Escena 1: El Login (La Autenticación)
+
+(El escenario está dividido. A la izquierda está la Taquilla con el Staff. A la derecha, la Puerta del Camerino custodiada por el Guardia. El Army entra corriendo de forma dramática por el pasillo izquierdo hacia la taquilla, agitando su barra luminosa).
+* ARMY: (Jadeando, apoya las manos en la taquilla) ¡Por favor, se lo ruego! Necesito entrar al backstage antes de que termine el evento. ¡Tengo que ver a Namjoon y a los chicos en persona!
+* STAFF: (Calmado y profesional) Buenas tardes. Para acceder al área VIP necesito verificar su identidad en el servidor central. ¿Cuenta con sus credenciales de registro de fan oficial?
+* ARMY: (Saca un papel arrugado del bolsillo rápidamente y lo azota en la mesa) ¡Sí, aquí están! Mi usuario es ArmyDeCorazon7 y mi contraseña secreta es Dynamite123. ¡Revise rápido, por favor!
+* STAFF: (Toma el papel, teclea exageradamente rápido en una laptop ficticia y mira la pantalla fijamente) Procesando petición de Login... Validando contra la base de datos... (Sonríe) ¡Identidad confirmada! Tus datos son correctos.
+* ARMY: (Salta de la emoción) ¡Siii! ¡Ábramela la puerta! (Intenta correr hacia la derecha).
+* STAFF: (La detiene del brazo) ¡Espera! El camerino de BTS está al otro extremo del estadio, muy lejos de aquí. Los servidores de allá no tienen acceso a esta base de datos central. Nuestro sistema es Stateless (sin estado), lo que significa que el guardia no recordará quién eres. Para pasar, necesitas esto. (Saca el pase gigante tricolor debajo de la mesa). ¡Tu JWT oficial!
+
+Escena 2: La estructura del JWT
+
+(El Staff sostiene el pase tricolor levantándolo en alto para que todo el público lo vea claramente. El Army lo mira maravillada).
+* STAFF: Pon mucha atención, este pase tiene tres componentes obligatorios:
+	• La sección rosa de arriba (Header): Indica que es un token de tipo JWT y que usa el algoritmo criptográfico de la empresa para protegerse.
+	• La sección azul del medio (Payload): Aquí acabo de escribir tus datos públicos de sesión. Tu nombre de usuario, tu fecha de ingreso y tu rol asignado: "PRENSA_VIP". Ah, y tiene una expiración estricta de 2 minutos porque los chicos se tienen que ir.
+	• La sección dorada de abajo (Signature): Esto es lo más importante. (Saca un sello o un marcador dorado y firma la cartulina con un garabato gigante). Acabo de estampar la firma digital usando nuestra Secret Key (Llave Secreta). ¡Nadie en el mundo puede imitar este patrón matemático! (Le cuelga el pase gigante en el cuello al Army). ¡Corre antes de que expire el Payload!
+
+Escena 3: El viaje por la red y el Filtro de Spring Security
+
+(El Army empieza a correr en círculos por el centro del escenario, sosteniendo el pase con ambas manos en el pecho hacia el frente, emulando una petición HTTP que transporta el encabezado Authorization: Bearer <token>).
+(El Army se detiene en seco al llegar al lado derecho del escenario. El Guardia da un paso al frente y le corta el paso de forma imponente extendiendo el brazo rígido).
+* GUARDIA: (Voz gruesa y robótica) ¡Alto ahí! Zona de exclusión militar y de alta seguridad K-Pop. Nadie pasa a los camerinos de BTS sin pasar por mi Filter Chain (Cadena de Filtros).
+* ARMY: (Le apunta con el pase colgado en el cuello) ¡Tengo autorización directa! Mire, aquí está mi token. ¡Déjeme ver a Jimin!
+* GUARDIA: (Saca una lupa gigante de su cinturón. Se inclina rígidamente y empieza a escanear el pase de arriba a abajo). Procesando petición HTTP entrante... Analizando token de seguridad...
+	• Paso 1: Validación de Firma. (Mira la sección dorada con la lupa). Verificando la firma digital contra la clave criptográfica del backend... (Asiente con la cabeza) ¡Firma matemática idéntica! Sé que este token fue emitido genuinamente por nuestra taquilla central. ¡No necesito llamarlos ni consultar la base de datos para comprobarlo!
+	• Paso 2: Validación de Tiempo. (Mira la sección azul). Comprobando la propiedad de expiración... Aún le queda 1 minuto de vida. El token no ha caducado.
+	• Paso 3: Validación de Autorización. (Lee detalladamente el texto del Payload). Revisando tus claims y permisos de seguridad... Tu rol dice: "PRENSA_VIP". (Se reincorpora y cruza los brazos). Lo siento, usuaria. Las reglas de Spring Security dictan que este pasillo está restringido mediante hasRole('MANAGER'). Tu rol solo te da acceso a la sala de prensa del piso de abajo. Date la vuelta.
+
+Escena 4: El intento de hackeo (El Clímax Cómico)
+
+* ARMY: (Llorando dramáticamente) ¡No puede ser! ¡Hice toda la fila! ¡Por favor, solo quiero un autógrafo de Jungkook! (Se da la vuelta dándole la espalda al Guardia. Saca un marcador negro gigante de su abrigo. Mira al público con cara de cómplice malvada). Esperen... El Payload es público y editable... ¡puedo cambiar esto! (Raya la cartulina azul tapando bruscamente "PRENSA_VIP" y escribe encima en letras gigantes mal hechas: MANAGER_DE_JUNGKOOK).
+(El Army se vuelve a dar la vuelta con una sonrisa de oreja a oreja y le muestra el pase rayado en el pecho al Guardia).
+* ARMY: ¡Mire, señor Guardia! Hubo un error de dedo en el sistema. ¡Revise otra vez, resulta que sí soy la Manager oficial! ¡Déjeme entrar!
+* GUARDIA: (Vuelve a acercar la lupa a la sección azul alterada. Mira fijamente, se congela, da un paso atrás y empieza a imitar el sonido de una alarma de banco de forma estrepitosa) ¡BEEP! ¡BEEP! ¡BEEP! ¡ALERTA DE SEGURIDAD! ¡SISTEMA EN PELIGRO!
+* ARMY: (Asustada, tapándose los oídos) ¿Qué pasa? ¡Si la firma dorada de abajo de la taquilla sigue intacta! ¡Yo no toqué la firma!
+* GUARDIA: ¡Exactamente! Modificaste los datos del Payload en la sección azul. Al cambiar los datos del mensaje, la firma original de la sección dorada ya no coincide matemáticamente con la información modificada. ¡El token fue corrompido y manipulado en el camino!
+* GUARDIA: (Saca una tarjeta roja gigante de árbitro de su bolsillo y se la pone en la frente al Army) ¡Ataque malicioso detectado! ¡Firma inválida! ¡Código HTTP 401 Unauthorized! (Toma al Army por los hombros y la empuja cómicamente fuera del escenario mientras ella grita).
+(El Staff de BigHit corre desde la izquierda y se alinea en el centro del escenario junto al Guardia. El Army regresa corriendo y se coloca al lado de ellos, ya en personaje neutral. Los tres miran fijamente al público).
+* STAFF: Y recuerden, amigos... los datos de un JWT pueden ser leídos por cualquiera en la red...
+* ARMY: ...pero gracias a la firma criptográfica...
+* GUARDIA: ...si intentas alterar un solo bit de tus permisos, Spring Security romperá el flujo y te bloqueará el acceso por completo.
+* LOS 3 JUNTOS: (Hacen una reverencia sincronizada estilo K-pop, extendiendo las manos al frente) ¡Muchas gracias!
+(Fin del Sketch)

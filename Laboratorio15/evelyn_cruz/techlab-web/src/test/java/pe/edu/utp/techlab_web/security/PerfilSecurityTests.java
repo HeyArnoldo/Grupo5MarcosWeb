@@ -10,23 +10,28 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import pe.edu.utp.techlab_web.config.JwtConfig;
 import pe.edu.utp.techlab_web.config.SecurityConfig;
 import pe.edu.utp.techlab_web.controller.PerfilController;
-import pe.edu.utp.techlab_web.web.GlobalViewModel;
 
-@WebMvcTest({ PerfilController.class, GlobalViewModel.class })
-@Import(SecurityConfig.class)
+@WebMvcTest(PerfilController.class)
+@Import({ SecurityConfig.class, JwtConfig.class })
 @TestPropertySource(properties = {
-        "app.security.demo-username=docente",
-        "app.security.demo-password=Laboratorio-S13-Temporal!"
+        "app.jwt.secret-base64=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+        "app.jwt.issuer=https://techlab.local",
+        "app.jwt.audience=techlab-api"
 })
 class PerfilSecurityTests {
 
     @Autowired
     private MockMvc mvc;
+    @MockitoBean
+    private UserDetailsService users;
 
     @Test
     void anonimoEsRedirigidoAlLogin() throws Exception {
@@ -36,8 +41,15 @@ class PerfilSecurityTests {
     }
 
     @Test
-    void autenticadoVeLaVistaPerfil() throws Exception {
-        mvc.perform(get("/perfil").with(user("docente")))
+    void estudianteVeLaVistaPerfil() throws Exception {
+        mvc.perform(get("/perfil").with(user("estudiante").roles("USER")))
+                .andExpect(status().isOk())
+                .andExpect(view().name("perfil"));
+    }
+
+    @Test
+    void administradorVeLaVistaPerfil() throws Exception {
+        mvc.perform(get("/perfil").with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(view().name("perfil"));
     }
