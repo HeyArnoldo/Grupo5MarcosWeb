@@ -384,3 +384,6 @@ a { text-underline-offset: .2em; }
 [data-theme="dark"] .modal-header, [data-theme="dark"] .modal-footer { border-color: #343a46; }
 [data-theme="dark"] .paway-toast { background: #222630; color: #edf0f5; box-shadow: 0 10px 30px #00000066; }
 [data-theme="dark"] .btn-danger { --bs-btn-bg: #c94f57; --bs-btn-border-color: #c94f57; --bs-btn-hover-bg: #b0404a; --bs-btn-hover-border-color: #b0404a; }
+
+/* Server-rendered errors (th:errors) already explain an .is-invalid field: hide the client message until the browser validates again. */
+.needs-validation:not(.was-validated) .is-invalid ~ .invalid-feedback { display: none; }

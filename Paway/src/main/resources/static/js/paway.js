@@ -208,8 +208,22 @@ function syncFeedback(control) {
     if ('generated' in feedback.dataset) feedback.textContent = describeValidity(control);
 }
 
+/**
+ * Server-side errors (th:errorclass + th:errors) belong to the previous submission: once the user edits
+ * the field, or the browser validates the form again, they are cleared so only one message is shown.
+ */
+function clearServerError(control) {
+    if (!control.classList.contains('is-invalid')) return;
+    control.classList.remove('is-invalid');
+    Array.from(control.parentElement?.children ?? [])
+        .filter((el) => el.classList.contains('text-danger'))
+        .forEach((el) => { el.hidden = true; });
+}
+
 document.querySelectorAll('form.needs-validation').forEach((form) => {
     form.noValidate = true;
+    form.addEventListener('input', (event) => clearServerError(event.target));
+    form.addEventListener('change', (event) => clearServerError(event.target));
     const confirmation = form.querySelector('[data-match]');
     const syncMatch = () => {
         if (!confirmation) return;
@@ -224,6 +238,7 @@ document.querySelectorAll('form.needs-validation').forEach((form) => {
         if (form.classList.contains('was-validated')) refresh(); else syncMatch();
     });
     form.addEventListener('submit', (event) => {
+        form.querySelectorAll('.is-invalid').forEach(clearServerError);
         refresh();
         if (!form.checkValidity()) {
             event.preventDefault();
