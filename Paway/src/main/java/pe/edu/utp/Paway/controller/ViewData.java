@@ -2,13 +2,12 @@ package pe.edu.utp.Paway.controller;
 
 import java.util.List;
 
-import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
-import pe.edu.utp.Paway.config.AccountSession;
+import pe.edu.utp.Paway.security.AccountPrincipal;
 import pe.edu.utp.Paway.entity.AccountEntity.Role;
 import pe.edu.utp.Paway.model.ShipmentStatus;
-import pe.edu.utp.Paway.service.AccountService;
 import pe.edu.utp.Paway.service.QuoteService;
 import pe.edu.utp.Paway.service.ShipmentService;
 
@@ -16,12 +15,10 @@ import pe.edu.utp.Paway.service.ShipmentService;
 public class ViewData {
     private final QuoteService quotes;
     private final ShipmentService shipments;
-    private final AccountService accounts;
 
-    public ViewData(QuoteService quotes, ShipmentService shipments, AccountService accounts) {
+    public ViewData(QuoteService quotes, ShipmentService shipments) {
         this.quotes = quotes;
         this.shipments = shipments;
-        this.accounts = accounts;
     }
 
     @ModelAttribute("destinations")
@@ -34,12 +31,11 @@ public class ViewData {
     public ShipmentStatus[] statuses() { return ShipmentStatus.values(); }
     /** "" when anonymous, "admin" for the ADMIN account and "client" for a CLIENT account. */
     @ModelAttribute("profile")
-    public String profile(HttpServletRequest request) {
-        return AccountSession.current(request, accounts)
-                .map(account -> account.role() == Role.ADMIN ? "admin" : "client").orElse("");
+    public String profile(@AuthenticationPrincipal AccountPrincipal account) {
+        return account == null ? "" : account.role() == Role.ADMIN ? "admin" : "client";
     }
     @ModelAttribute("profileName")
-    public String profileName(HttpServletRequest request) {
-        return AccountSession.current(request, accounts).map(AccountService.SignedIn::displayName).orElse("");
+    public String profileName(@AuthenticationPrincipal AccountPrincipal account) {
+        return account == null ? "" : account.displayName();
     }
 }

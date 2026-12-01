@@ -28,7 +28,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class JwtService {
     private static final Logger log = LoggerFactory.getLogger(JwtService.class);
-    private static final String ISSUER = "paway";
+    private static final String ISSUER = "https://paway.groowtech.com";
     private static final int MIN_SECRET_BYTES = 32;
 
     public record IssuedToken(String value, long expiresInSeconds) { }
@@ -56,7 +56,11 @@ public class JwtService {
     public Duration expiration() { return expiration; }
 
     public IssuedToken issue(AccountPrincipal account) {
-        Instant now = Instant.now();
+        return issue(account, Instant.now());
+    }
+
+    /** Issues a token as if it were created at {@code now} (tests use it to build expired tokens). */
+    public IssuedToken issue(AccountPrincipal account, Instant now) {
         JwtClaimsSet claims = JwtClaimsSet.builder().issuer(ISSUER).subject(String.valueOf(account.accountId()))
                 .issuedAt(now).expiresAt(now.plus(expiration)).claim("role", account.role().name()).build();
         String token = encoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims))

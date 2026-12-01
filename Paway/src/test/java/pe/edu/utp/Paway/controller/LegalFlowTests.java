@@ -6,7 +6,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import pe.edu.utp.Paway.support.PostgresTestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.mock.web.MockHttpSession;
+import pe.edu.utp.Paway.support.TestUser;
+import pe.edu.utp.Paway.support.TestUserConfiguration;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -17,7 +18,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
-@Import(PostgresTestConfiguration.class)
+@Import({PostgresTestConfiguration.class, TestUserConfiguration.class})
 @AutoConfigureMockMvc
 class LegalFlowTests {
     @Autowired MockMvc mvc;
@@ -28,8 +29,8 @@ class LegalFlowTests {
         return jdbc.queryForObject("select " + column + " from complaint where token = ?::uuid", String.class, token);
     }
 
-    private MockHttpServletRequestBuilder submission(MockHttpSession session) {
-        return post("/libro-de-reclamaciones").session(session)
+    private MockHttpServletRequestBuilder submission(TestUser session) {
+        return post("/libro-de-reclamaciones").with(session)
                 .param("submissionToken", (String) session.getAttribute("complaintToken"))
                 .param("name", "Consumidor de prueba").param("document", "12345678")
                 .param("address", "Lima, Perú").param("email", "consumer@example.com")
@@ -41,8 +42,8 @@ class LegalFlowTests {
     void exposesLegalPagesAndRegistersDurableIdempotentSheetAndResponse() throws Exception {
         mvc.perform(get("/terminos-y-condiciones")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Ley N.º 29571")));
-        MockHttpSession session = new MockHttpSession();
-        mvc.perform(get("/libro-de-reclamaciones").session(session)).andExpect(status().isOk())
+        TestUser session = new TestUser();
+        mvc.perform(get("/libro-de-reclamaciones").with(session)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("/images/libro-reclamaciones.svg")));
         String token = (String) session.getAttribute("complaintToken");
         String receipt = "/libro-de-reclamaciones/constancia/" + token;
@@ -56,11 +57,11 @@ class LegalFlowTests {
                 .andExpect(content().string(containsString("Imprimir / guardar PDF")))
                 .andExpect(content().string(containsString("Pendiente de atención")));
         mvc.perform(get("/admin/reclamaciones")).andExpect(redirectedUrl("/login"));
-        MockHttpSession admin = new MockHttpSession();
-        mvc.perform(post("/login").session(admin).param("email", "admin@paway.test")
+        TestUser admin = new TestUser();
+        mvc.perform(post("/login").with(admin).param("email", "admin@paway.test")
                 .param("password", "admin-test-password")).andExpect(redirectedUrl("/admin"));
-        mvc.perform(get("/admin/reclamaciones").session(admin)).andExpect(status().isOk());
-        mvc.perform(post("/admin/reclamaciones/" + token + "/respuesta").session(admin)
+        mvc.perform(get("/admin/reclamaciones").with(admin)).andExpect(status().isOk());
+        mvc.perform(post("/admin/reclamaciones/" + token + "/respuesta").with(admin)
                 .param("adminToken", (String) admin.getAttribute("complaintAdminToken"))
                 .param("answer", "Se realizará la devolución.").param("delivery", "Correo enviado, referencia 123"))
                 .andExpect(redirectedUrl("/admin/reclamaciones"));
@@ -70,8 +71,8 @@ class LegalFlowTests {
 
     @Test
     void rejectsInvalidFormsMissingGuardianAndForgedSubmission() throws Exception {
-        MockHttpSession session = new MockHttpSession();
-        mvc.perform(get("/libro-de-reclamaciones").session(session));
+        TestUser session = new TestUser();
+        mvc.perform(get("/libro-de-reclamaciones").with(session));
         int count = complaints.all().size();
         mvc.perform(submission(session).param("email", "invalid").param("type", "OTHER"))
                 .andExpect(model().attributeHasFieldErrors("complaintForm", "email", "type"));

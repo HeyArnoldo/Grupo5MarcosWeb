@@ -22,10 +22,13 @@
     </div>
     <section th:if="${shipment.status.name() != 'CANCELLED'}" class="card p-4 mt-4">
         <h2 class="h5 mb-3">Actualizar estado</h2>
-        <form class="row g-3 align-items-end" method="post" th:action="@{/admin/envios/{id}/estado(id=${shipment.id})}">
+        <form id="status-form" class="row g-3 align-items-end needs-validation" method="post" th:action="@{/admin/envios/{id}/estado(id=${shipment.id})}" novalidate>
             <div class="col-md-4"><label class="form-label" for="status">Estado</label><select class="form-select" id="status" name="status" required><option th:each="status : ${statuses}" th:value="${status}" th:text="${status.label}" th:selected="${status == shipment.status}"></option></select></div>
             <div class="col-md-6"><label class="form-label" for="observation">Observación (opcional)</label><input class="form-control" id="observation" name="observation" maxlength="500"></div>
-            <div class="col-md-2"><button class="btn btn-paway" type="submit">Actualizar</button></div>
+            <div class="col-md-2"><button class="btn btn-paway" type="button" data-bs-toggle="modal" data-bs-target="#confirmModal"
+                data-confirm-form="status-form" data-confirm-title="Actualizar estado" data-confirm-select="status"
+                th:data-confirm-message="${'El envío ' + shipment.guide + ' pasará a «{value}» y el cambio quedará visible en el rastreo público. ¿Deseas continuar?'}"
+                data-confirm-label="Sí, actualizar">Actualizar</button></div>
         </form>
     </section>
 </main>

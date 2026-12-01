@@ -29,3 +29,5 @@ insert into shipment_event (shipment_id, status, occurred_at, observation) value
     (4, 'REGISTERED', current_timestamp, '');
 
 alter table shipment_event alter column id restart with 8;
+alter table customer alter column id restart with 3;
+alter table agency alter column id restart with 5;
