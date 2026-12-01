@@ -2,11 +2,11 @@ package pe.edu.utp.Paway.controller;
 
 import java.util.List;
 
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -18,12 +18,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import pe.edu.utp.Paway.config.AccountSession;
 import pe.edu.utp.Paway.dto.QuoteForm;
 import pe.edu.utp.Paway.dto.ShipmentForm;
 import pe.edu.utp.Paway.model.Shipment;
 import pe.edu.utp.Paway.model.ShipmentStatus;
-import pe.edu.utp.Paway.service.AccountService;
+import pe.edu.utp.Paway.security.AccountPrincipal;
 import pe.edu.utp.Paway.service.QuoteService;
 import pe.edu.utp.Paway.service.ShipmentService;
 
@@ -34,12 +33,10 @@ public class PanelController {
             + "Vuelve a abrirlo para ver los datos actuales.";
     private final ShipmentService shipments;
     private final QuoteService quotes;
-    private final AccountService accounts;
 
-    public PanelController(ShipmentService shipments, QuoteService quotes, AccountService accounts) {
+    public PanelController(ShipmentService shipments, QuoteService quotes) {
         this.shipments = shipments;
         this.quotes = quotes;
-        this.accounts = accounts;
     }
 
     @GetMapping("/admin")
@@ -67,8 +64,8 @@ public class PanelController {
     }
 
     @GetMapping("/cliente")
-    public String client(HttpServletRequest request, Model model) {
-        long clientId = clientId(request);
+    public String client(@AuthenticationPrincipal AccountPrincipal account, Model model) {
+        long clientId = clientId(account);
         List<Shipment> list = shipments.forClient(clientId);
         model.addAttribute("client", shipments.client(clientId));
         model.addAttribute("shipments", list);
@@ -83,9 +80,9 @@ public class PanelController {
     }
 
     @GetMapping("/cliente/envios/nuevo")
-    public String newClient(HttpServletRequest request, HttpSession session, Model model) {
+    public String newClient(@AuthenticationPrincipal AccountPrincipal account, HttpSession session, Model model) {
         ShipmentForm form = new ShipmentForm();
-        form.setClientId(clientId(request));
+        form.setClientId(clientId(account));
         if (session.getAttribute("pendingQuote") instanceof QuoteForm quote) {
             form.setProvince(quote.getProvince());
             form.setDistrict(quote.getDistrict());
@@ -105,9 +102,10 @@ public class PanelController {
 
     @PostMapping("/cliente/envios")
     public String createClient(@Valid @ModelAttribute("shipmentForm") ShipmentForm form, BindingResult errors,
-            HttpServletRequest request, HttpSession session, Model model, RedirectAttributes redirect) {
+            @AuthenticationPrincipal AccountPrincipal account, HttpSession session, Model model,
+            RedirectAttributes redirect) {
         // The sender is always the signed-in customer; a clientId sent in the form is ignored.
-        form.setClientId(clientId(request));
+        form.setClientId(clientId(account));
         String result = save(form, errors, false, null, model, redirect);
         if (result.startsWith("redirect:")) session.removeAttribute("pendingQuote");
         return result;
@@ -195,10 +193,10 @@ public class PanelController {
         return "redirect:/admin";
     }
 
-    /** The customer of the signed-in CLIENT account (the access interceptor guarantees one). */
-    private long clientId(HttpServletRequest request) {
-        return AccountSession.current(request, accounts).map(AccountService.SignedIn::customerId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN));
+    /** The customer of the signed-in CLIENT account (the security filter chain guarantees one). */
+    private long clientId(AccountPrincipal account) {
+        if (account == null || account.customerId() == null) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        return account.customerId();
     }
 
     public record AgencyCount(String name, long count) { }

@@ -8,7 +8,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import pe.edu.utp.Paway.support.PostgresTestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.mock.web.MockHttpSession;
+import pe.edu.utp.Paway.support.TestUser;
+import pe.edu.utp.Paway.support.TestUserConfiguration;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -21,12 +22,13 @@ import pe.edu.utp.Paway.support.TestAccounts;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
-@Import(PostgresTestConfiguration.class)
+@Import({PostgresTestConfiguration.class, TestUserConfiguration.class})
 @AutoConfigureMockMvc
 class PawayFlowTests {
     @Autowired private MockMvc mvc;
@@ -34,21 +36,21 @@ class PawayFlowTests {
     @Autowired private JdbcTemplate jdbc;
 
     /** Signs in as the admin configured in src/test/resources/config/application.properties. */
-    private MockHttpSession admin() throws Exception {
-        MockHttpSession session = new MockHttpSession();
-        mvc.perform(post("/login").session(session).param("email", "admin@paway.test")
+    private TestUser admin() throws Exception {
+        TestUser session = new TestUser();
+        mvc.perform(post("/login").with(session).param("email", "admin@paway.test")
                 .param("password", "admin-test-password")).andExpect(redirectedUrl("/admin"));
         return session;
     }
 
     /** Registers a brand-new customer account through /registro and returns its signed-in session. */
-    private MockHttpSession client(RegisterForm form) throws Exception {
-        MockHttpSession session = new MockHttpSession();
+    private TestUser client(RegisterForm form) throws Exception {
+        TestUser session = new TestUser();
         mvc.perform(AccountFlowTests.registration(session, form)).andExpect(redirectedUrl("/cliente"));
         return session;
     }
 
-    private MockHttpSession client() throws Exception {
+    private TestUser client() throws Exception {
         return client(TestAccounts.form());
     }
 
@@ -56,13 +58,13 @@ class PawayFlowTests {
         return jdbc.queryForObject("select customer_id from account where email = ?", Long.class, form.getEmail());
     }
 
-    private MockHttpServletRequestBuilder shipmentPost(String path, MockHttpSession session, String recipient) {
+    private MockHttpServletRequestBuilder shipmentPost(String path, TestUser session, String recipient) {
         return shipmentPost(path, session, recipient, "1");
     }
 
-    static MockHttpServletRequestBuilder shipmentPost(String path, MockHttpSession session, String recipient,
+    static MockHttpServletRequestBuilder shipmentPost(String path, TestUser session, String recipient,
             String clientId) {
-        return post(path).session(session).param("clientId", clientId)
+        return post(path).with(session).param("clientId", clientId)
                 .param("recipient", recipient).param("document", "12345678")
                 .param("origin", "Lima Centro").param("province", "lima")
                 .param("district", "Miraflores").param("category", "tecnologia")
@@ -80,7 +82,7 @@ class PawayFlowTests {
 
     @Test
     void databaseConstraintFailureRendersConflictWithoutChangingStoredRows() throws Exception {
-        MockHttpSession admin = admin();
+        TestUser admin = admin();
         String before = storedRows();
         // A database-only constraint simulates a real integrity rejection after form validation.
         jdbc.execute("alter table shipment add constraint ck_shipment_advice_probe "
@@ -113,22 +115,22 @@ class PawayFlowTests {
             mvc.perform(get(route)).andExpect(status().isOk())
                     .andExpect(content().string(containsString("/css/paway.css")));
         }
-        MockHttpSession admin = admin();
+        TestUser admin = admin();
         for (String route : new String[]{"/admin", "/admin/envios/nuevo", "/admin/envios/1", "/admin/envios/1/editar"}) {
-            mvc.perform(get(route).session(admin)).andExpect(status().isOk());
+            mvc.perform(get(route).with(admin)).andExpect(status().isOk());
         }
-        MockHttpSession client = client();
-        mvc.perform(get("/cliente").session(client)).andExpect(status().isOk());
-        mvc.perform(get("/cliente/envios/nuevo").session(client)).andExpect(status().isOk());
+        TestUser client = client();
+        mvc.perform(get("/cliente").with(client)).andExpect(status().isOk());
+        mvc.perform(get("/cliente/envios/nuevo").with(client)).andExpect(status().isOk());
         mvc.perform(get("/css/paway.css")).andExpect(status().isOk());
         mvc.perform(get("/js/paway.js")).andExpect(status().isOk());
     }
 
     @Test
     void createsEditsTracksAndCancelsTheSameShipment() throws Exception {
-        MockHttpSession admin = admin();
+        TestUser admin = admin();
         RegisterForm owner = TestAccounts.form();
-        MockHttpSession ownerSession = client(owner);
+        TestUser ownerSession = client(owner);
         String ownerId = String.valueOf(customerId(owner));
         mvc.perform(shipmentPost("/admin/envios", admin, "Flujo integrado", ownerId))
                 .andExpect(redirectedUrl("/admin"));
@@ -141,40 +143,40 @@ class PawayFlowTests {
         assertThat(shipments.get(shipment.id()).guide()).isEqualTo(shipment.guide());
         assertThat(shipments.get(shipment.id()).recipient()).isEqualTo("Destinatario actualizado");
 
-        mvc.perform(post("/admin/envios/" + shipment.id() + "/estado").session(admin)
+        mvc.perform(post("/admin/envios/" + shipment.id() + "/estado").with(admin)
                 .param("status", "TRANSIT").param("observation", "Salida a destino."))
                 .andExpect(redirectedUrl("/admin/envios/" + shipment.id()));
         mvc.perform(get("/rastrear").param("guide", " " + shipment.guide().toLowerCase() + " "))
                 .andExpect(status().isOk()).andExpect(content().string(containsString("En tránsito")))
                 .andExpect(content().string(containsString("Salida a destino.")));
-        mvc.perform(get("/cliente").session(ownerSession))
+        mvc.perform(get("/cliente").with(ownerSession))
                 .andExpect(content().string(containsString(shipment.guide())))
                 .andExpect(content().string(containsString(owner.getFullName())));
-        mvc.perform(get("/cliente").session(client()))
+        mvc.perform(get("/cliente").with(client()))
                 .andExpect(content().string(org.hamcrest.Matchers.not(containsString(shipment.guide()))));
 
-        mvc.perform(post("/admin/envios/" + shipment.id() + "/anular").session(admin))
+        mvc.perform(post("/admin/envios/" + shipment.id() + "/anular").with(admin))
                 .andExpect(redirectedUrl("/admin"));
         assertThat(shipments.get(shipment.id()).status()).isEqualTo(ShipmentStatus.CANCELLED);
         assertThat(shipments.get(shipment.id()).events()).hasSize(3);
         mvc.perform(get("/rastrear").param("guide", shipment.guide()))
                 .andExpect(content().string(containsString("Anulado")));
-        mvc.perform(get("/admin/envios/" + shipment.id() + "/editar").session(admin))
+        mvc.perform(get("/admin/envios/" + shipment.id() + "/editar").with(admin))
                 .andExpect(status().isConflict());
-        mvc.perform(post("/admin/envios/" + shipment.id() + "/estado").session(admin).param("status", "REGISTERED"))
+        mvc.perform(post("/admin/envios/" + shipment.id() + "/estado").with(admin).param("status", "REGISTERED"))
                 .andExpect(flash().attributeExists("error"));
         assertThat(shipments.get(shipment.id()).status()).isEqualTo(ShipmentStatus.CANCELLED);
     }
 
     @Test
     void rejectsAnEditFormOpenedBeforeAnotherChange() throws Exception {
-        MockHttpSession admin = admin();
+        TestUser admin = admin();
         mvc.perform(shipmentPost("/admin/envios", admin, "Edición concurrente")).andExpect(redirectedUrl("/admin"));
         Shipment shipment = shipments.search("Edición concurrente", null, "").getFirst();
-        mvc.perform(get("/admin/envios/" + shipment.id() + "/editar").session(admin))
+        mvc.perform(get("/admin/envios/" + shipment.id() + "/editar").with(admin))
                 .andExpect(content().string(containsString("name=\"version\" value=\"" + shipment.version() + "\"")));
 
-        mvc.perform(post("/admin/envios/" + shipment.id() + "/estado").session(admin)
+        mvc.perform(post("/admin/envios/" + shipment.id() + "/estado").with(admin)
                 .param("status", "WAREHOUSE").param("observation", "Otro operador."));
         mvc.perform(shipmentPost("/admin/envios/" + shipment.id(), admin, "Datos viejos")
                 .param("version", String.valueOf(shipment.version())))
@@ -187,27 +189,27 @@ class PawayFlowTests {
 
     @Test
     void retainsQuoteAcrossSignUpAndUsesTheSessionClient() throws Exception {
-        MockHttpSession session = new MockHttpSession();
+        TestUser session = new TestUser();
         RegisterForm form = TestAccounts.form();
-        mvc.perform(post("/cotizar").session(session).param("province", "canete").param("district", "Asia")
+        mvc.perform(post("/cotizar").with(session).param("province", "canete").param("district", "Asia")
                 .param("category", "joyeria").param("weight", "1").param("quantity", "2")
                 .param("requestShipment", "true")).andExpect(redirectedUrl("/login"));
         mvc.perform(AccountFlowTests.registration(session, form))
                 .andExpect(redirectedUrl("/cliente/envios/nuevo"));
-        mvc.perform(get("/cliente/envios/nuevo").session(session))
+        mvc.perform(get("/cliente/envios/nuevo").with(session))
                 .andExpect(status().isOk()).andExpect(content().string(containsString("value=\"Asia\" selected=\"selected\"")));
         mvc.perform(shipmentPost("/cliente/envios", session, "Cliente de la sesión"))
                 .andExpect(redirectedUrl("/cliente"));
         Shipment created = shipments.search("Cliente de la sesión", null, "").getFirst();
         assertThat(created.clientId()).isEqualTo(customerId(form));
         assertThat(session.getAttribute("pendingQuote")).isNull();
-        mvc.perform(get("/cliente").session(client()))
+        mvc.perform(get("/cliente").with(client()))
                 .andExpect(content().string(org.hamcrest.Matchers.not(containsString(created.guide()))));
     }
 
     @Test
     void validatesOnServerAndDoesNotCreateInvalidShipments() throws Exception {
-        MockHttpSession admin = admin();
+        TestUser admin = admin();
         int before = shipments.search("", null, "").size();
         mvc.perform(shipmentPost("/admin/envios", admin, "Invalid weight").with(request -> {
             request.setParameter("weight", "-1");
@@ -219,7 +221,7 @@ class PawayFlowTests {
             return request;
         }))
                 .andExpect(status().isOk()).andExpect(model().attributeHasErrors("shipmentForm"));
-        mvc.perform(post("/cotizar").param("province", "lima").param("district", "Miraflores")
+        mvc.perform(post("/cotizar").with(csrf()).param("province", "lima").param("district", "Miraflores")
                 .param("category", "textil").param("weight", "abc").param("quantity", "1"))
                 .andExpect(status().isOk()).andExpect(content().string(containsString("Ingresa un peso numérico válido.")));
         assertThat(shipments.search("", null, "")).hasSize(before);
@@ -230,15 +232,16 @@ class PawayFlowTests {
         mvc.perform(get("/admin")).andExpect(redirectedUrl("/login"));
         mvc.perform(get("/cliente")).andExpect(redirectedUrl("/login"));
         mvc.perform(get("/cliente/envios/nuevo")).andExpect(redirectedUrl("/login"));
-        MockHttpSession client = client();
-        mvc.perform(get("/admin").session(client)).andExpect(redirectedUrl("/login"));
+        TestUser client = client();
+        mvc.perform(get("/admin").with(client)).andExpect(redirectedUrl("/login"));
         mvc.perform(shipmentPost("/admin/envios", client, "Not allowed"))
                 .andExpect(redirectedUrl("/login"));
-        mvc.perform(get("/cliente").session(admin())).andExpect(redirectedUrl("/login"));
-        mvc.perform(get("/cliente/envios/nuevo").session(admin())).andExpect(redirectedUrl("/login"));
-        mvc.perform(post("/logout").session(client)).andExpect(redirectedUrl("/"));
-        assertThat(client.isInvalid()).isTrue();
-        mvc.perform(post("/login").param("profile", "admin")).andExpect(status().isOk())
+        mvc.perform(get("/cliente").with(admin())).andExpect(redirectedUrl("/login"));
+        mvc.perform(get("/cliente/envios/nuevo").with(admin())).andExpect(redirectedUrl("/login"));
+        mvc.perform(post("/logout").with(client)).andExpect(redirectedUrl("/"));
+        assertThat(client.token()).isNull();
+        mvc.perform(get("/cliente").with(client)).andExpect(redirectedUrl("/login"));
+        mvc.perform(post("/login").with(csrf()).param("profile", "admin")).andExpect(status().isOk())
                 .andExpect(model().attribute("loginError", "Correo o contraseña incorrectos."));
     }
 
@@ -250,7 +253,7 @@ class PawayFlowTests {
         mvc.perform(get("/api/v1/destinos/huaral/distritos"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[1]").value("Chancay"));
         mvc.perform(get("/api/v1/destinos/unknown/distritos")).andExpect(status().isNotFound());
-        mvc.perform(get("/admin/envios/999999").session(admin())).andExpect(status().isNotFound());
+        mvc.perform(get("/admin/envios/999999").with(admin())).andExpect(status().isNotFound());
     }
 
     @Test
@@ -269,14 +272,14 @@ class PawayFlowTests {
 
     @Test
     void filtersAndPaginatesAdministrativeResults() throws Exception {
-        MockHttpSession admin = admin();
+        TestUser admin = admin();
         for (int i = 0; i < 6; i++) {
             mvc.perform(shipmentPost("/admin/envios", admin, "Paginación " + i)).andExpect(redirectedUrl("/admin"));
         }
-        mvc.perform(get("/admin").session(admin).param("q", "Paginación").param("page", "2"))
+        mvc.perform(get("/admin").with(admin).param("q", "Paginación").param("page", "2"))
                 .andExpect(status().isOk()).andExpect(model().attribute("resultCount", 6))
                 .andExpect(model().attribute("pages", 2)).andExpect(model().attribute("page", 2));
-        mvc.perform(get("/admin").session(admin).param("q", "Paginación").param("status", "DELIVERED"))
+        mvc.perform(get("/admin").with(admin).param("q", "Paginación").param("status", "DELIVERED"))
                 .andExpect(status().isOk()).andExpect(model().attribute("resultCount", 0));
     }
 }

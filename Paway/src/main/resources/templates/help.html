@@ -4,12 +4,31 @@
 <main id="contenido" class="container section-space">
     <header class="page-heading"><span class="icon-tile"><i class="bi bi-question-circle" aria-hidden="true"></i></span><div><p class="section-eyebrow mb-1">Centro de ayuda</p><h1 class="h2 fw-bold mb-1">Preguntas frecuentes</h1><p class="text-body-secondary mb-0">Información sobre las funciones disponibles en esta demostración.</p></div></header>
     <div class="row g-4">
-        <div class="col-lg-8"><section class="card info-page-card">
-            <h2 class="h5">¿Qué destinos puedo cotizar?</h2><p>La aplicación incluye cobertura para Lima, Huarochirí, Huaral y Cañete. Los distritos disponibles dependen de la provincia elegida en el cotizador.</p>
-            <h2 class="h5">¿Cómo se calcula la cotización?</h2><p>El total se calcula con la tarifa base del destino, el peso por paquete, el recargo de la categoría y la cantidad. El cotizador muestra el importe antes de iniciar una solicitud.</p>
-            <h2 class="h5">¿Cómo solicito un envío?</h2><p>Primero cotiza el paquete y elige «Solicitar envío». Luego inicia sesión con tu cuenta (o créala en «Crear cuenta» con tu nombre, DNI, correo, teléfono y una contraseña) y completa los datos requeridos.</p>
-            <h2 class="h5">¿Cómo consulto el recorrido?</h2><p>Usa la guía en la sección <a th:href="@{/rastrear}">Rastrear</a>. El historial refleja los estados registrados en esta aplicación.</p>
-            <h2 class="h5">¿Esta página recibe paquetes reales?</h2><p class="mb-0">No. Es una aplicación de demostración académica: puedes crear tu cuenta y registrar envíos, pero ningún paquete se recoge ni se entrega. Los registros se guardan en PostgreSQL y se conservan al reiniciar el sistema. No ingreses datos sensibles ni una contraseña que uses en otros sitios.</p>
+        <div class="col-lg-8"><section class="accordion" id="faq" aria-label="Preguntas frecuentes">
+            <div class="accordion-item">
+                <h2 class="accordion-header"><button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#faq-destinos" aria-expanded="true" aria-controls="faq-destinos">¿Qué destinos puedo cotizar?</button></h2>
+                <div id="faq-destinos" class="accordion-collapse collapse show" data-bs-parent="#faq"><div class="accordion-body">La aplicación incluye cobertura para Lima, Huarochirí, Huaral y Cañete. Los distritos disponibles dependen de la provincia elegida en el cotizador.</div></div>
+            </div>
+            <div class="accordion-item">
+                <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq-cotizacion" aria-expanded="false" aria-controls="faq-cotizacion">¿Cómo se calcula la cotización?</button></h2>
+                <div id="faq-cotizacion" class="accordion-collapse collapse" data-bs-parent="#faq"><div class="accordion-body">El total se calcula con la tarifa base del destino, el peso por paquete, el recargo de la categoría y la cantidad. El cotizador muestra el importe antes de iniciar una solicitud.</div></div>
+            </div>
+            <div class="accordion-item">
+                <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq-envio" aria-expanded="false" aria-controls="faq-envio">¿Cómo solicito un envío?</button></h2>
+                <div id="faq-envio" class="accordion-collapse collapse" data-bs-parent="#faq"><div class="accordion-body">Primero cotiza el paquete y elige «Solicitar envío». Luego inicia sesión con tu cuenta (o créala en «Crear cuenta» con tu nombre, DNI, correo, teléfono y una contraseña) y completa los datos requeridos.</div></div>
+            </div>
+            <div class="accordion-item">
+                <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq-recorrido" aria-expanded="false" aria-controls="faq-recorrido">¿Cómo consulto el recorrido?</button></h2>
+                <div id="faq-recorrido" class="accordion-collapse collapse" data-bs-parent="#faq"><div class="accordion-body">Usa la guía en la sección <a th:href="@{/rastrear}">Rastrear</a>. El historial refleja los estados registrados en esta aplicación.</div></div>
+            </div>
+            <div class="accordion-item">
+                <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq-seguridad" aria-expanded="false" aria-controls="faq-seguridad">¿Cómo se protege mi cuenta?</button></h2>
+                <div id="faq-seguridad" class="accordion-collapse collapse" data-bs-parent="#faq"><div class="accordion-body">Tu contraseña se guarda cifrada con BCrypt. Al iniciar sesión recibes un token firmado (JWT) en una cookie HttpOnly que expira sola; al pulsar «Salir» se elimina. Los paneles de administración y de clientes solo se abren con el rol correspondiente.</div></div>
+            </div>
+            <div class="accordion-item">
+                <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq-reales" aria-expanded="false" aria-controls="faq-reales">¿Esta página recibe paquetes reales?</button></h2>
+                <div id="faq-reales" class="accordion-collapse collapse" data-bs-parent="#faq"><div class="accordion-body">No. Es una aplicación de demostración académica: puedes crear tu cuenta y registrar envíos, pero ningún paquete se recoge ni se entrega. Los registros se guardan en PostgreSQL y se conservan al reiniciar el sistema. No ingreses datos sensibles ni una contraseña que uses en otros sitios.</div></div>
+            </div>
         </section></div>
         <aside class="col-lg-4"><div class="card info-page-note"><span class="icon-tile"><i class="bi bi-info-circle" aria-hidden="true"></i></span><h2 class="h5 mt-3">¿Necesitas hacer una prueba?</h2><p>Explora las funciones sin ingresar información real.</p><a class="btn btn-paway" th:href="@{/cotizar}">Ir al cotizador <i class="bi bi-arrow-right ms-2" aria-hidden="true"></i></a></div></aside>
     </div>

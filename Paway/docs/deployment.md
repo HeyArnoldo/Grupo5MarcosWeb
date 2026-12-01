@@ -65,7 +65,13 @@ Usa el host y puerto de la **Internal URL** que muestra Coolify. Dentro del cont
 PAWAY_DB_URL=jdbc:postgresql://<host-interno>:5432/paway
 PAWAY_DB_USER=paway
 PAWAY_DB_PASSWORD=<contraseña-secreta>
+PAWAY_JWT_SECRET=<secreto-aleatorio-de-al-menos-32-caracteres>
+PAWAY_COOKIE_SECURE=true
+PAWAY_ADMIN_EMAIL=<correo-del-administrador>
+PAWAY_ADMIN_PASSWORD=<contraseña-del-administrador>
 ```
+
+`PAWAY_JWT_SECRET` firma los tokens JWT: márcala como secreta en Coolify. Si falta, la aplicación usa el secreto de desarrollo publicado en el repositorio y cualquiera podría generar tokens válidos. `PAWAY_COOKIE_SECURE=true` es necesario porque Coolify sirve la aplicación por HTTPS. `PAWAY_JWT_EXPIRATION` es opcional (por defecto `PT1H`). La autenticación con JWT no requiere recursos adicionales en Coolify.
 
 Spring Boot espera una URL **JDBC**, no la URL `postgres://...` copiada literalmente de Coolify. Las credenciales van en sus variables, sin añadirlas a Git ni al Dockerfile. `ddl-auto=validate` y `open-in-view=false` ya están en `application.properties`.
 
@@ -73,7 +79,7 @@ Con la BD conectada, `/actuator/health` también comprueba la conexión: si Post
 
 ## Alcance actual del despliegue
 
-Los datos sobreviven a reinicios y redeploys. Los perfiles siguen siendo de demostración: antes de utilizar cuentas reales, implementaremos autenticación y autorización con Spring Security; PostgreSQL por sí solo no convierte el selector de perfiles en un login.
+Los datos sobreviven a reinicios y redeploys. La autenticación y autorización usan Spring Security con JWT: la web guarda el token en una cookie HttpOnly y la API (`/api/**`) lo recibe en la cabecera `Authorization: Bearer`.
 
 ## Referencias
 

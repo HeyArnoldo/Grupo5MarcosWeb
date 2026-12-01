@@ -114,3 +114,122 @@ if (mapElement && window.L) {
         mapElement.addEventListener('focusin', () => mapElement.scrollIntoView({ block: 'nearest' }));
     }
 }
+
+// ---------------------------------------------------------------------------------------------
+// Bootstrap components: tooltips, popovers, toasts, carousel, confirmation modal and
+// client-side form validation (the server still validates every request).
+// ---------------------------------------------------------------------------------------------
+const bootstrapApi = window.bootstrap;
+
+if (bootstrapApi) {
+    document.querySelectorAll('[data-bs-toggle="tooltip"], [data-paway-tooltip]').forEach((element) => {
+        bootstrapApi.Tooltip.getOrCreateInstance(element, { trigger: 'hover focus' });
+    });
+    document.querySelectorAll('[data-bs-toggle="popover"]').forEach((element) => {
+        bootstrapApi.Popover.getOrCreateInstance(element);
+    });
+    document.querySelectorAll('[data-paway-toast]').forEach((element) => {
+        bootstrapApi.Toast.getOrCreateInstance(element).show();
+    });
+    const carousel = document.getElementById('homeCarousel');
+    if (carousel && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        // No automatic motion for people who asked the system to reduce it.
+        bootstrapApi.Carousel.getOrCreateInstance(carousel, { ride: false, interval: false }).pause();
+    }
+}
+
+const confirmModal = document.getElementById('confirmModal');
+if (confirmModal && bootstrapApi) {
+    const title = confirmModal.querySelector('#confirmModalTitle');
+    const message = confirmModal.querySelector('#confirmModalMessage');
+    const accept = confirmModal.querySelector('#confirmModalAccept');
+    let pendingForm = null;
+
+    confirmModal.addEventListener('show.bs.modal', (event) => {
+        const trigger = event.relatedTarget;
+        pendingForm = trigger && trigger.dataset.confirmForm ? document.getElementById(trigger.dataset.confirmForm) : null;
+        if (!pendingForm) {
+            event.preventDefault();
+            return;
+        }
+        if (!pendingForm.checkValidity()) {
+            // Do not ask for confirmation of a form that would not be accepted.
+            event.preventDefault();
+            pendingForm.classList.add('was-validated');
+            pendingForm.querySelector(':invalid')?.focus();
+            return;
+        }
+        const select = trigger.dataset.confirmSelect ? document.getElementById(trigger.dataset.confirmSelect) : null;
+        const choice = select && select.selectedOptions[0] ? select.selectedOptions[0].text : '';
+        title.textContent = trigger.dataset.confirmTitle || 'Confirmar acción';
+        message.textContent = (trigger.dataset.confirmMessage || '¿Deseas continuar?').replace('{value}', choice);
+        accept.textContent = trigger.dataset.confirmLabel || 'Confirmar';
+        accept.className = 'btn ' + (trigger.dataset.confirmVariant === 'danger' ? 'btn-danger' : 'btn-paway');
+    });
+
+    accept.addEventListener('click', () => {
+        const form = pendingForm;
+        pendingForm = null;
+        bootstrapApi.Modal.getInstance(confirmModal)?.hide();
+        if (form) form.requestSubmit();
+    });
+}
+
+const validationMessages = {
+    valueMissing: 'Este campo es obligatorio.',
+    typeMismatch: 'Ingresa un valor con el formato correcto.',
+    patternMismatch: 'Revisa el formato del campo.',
+    tooShort: 'El valor es demasiado corto.',
+    tooLong: 'El valor es demasiado largo.',
+    rangeUnderflow: 'El valor es menor que el mínimo permitido.',
+    rangeOverflow: 'El valor es mayor que el máximo permitido.',
+    stepMismatch: 'Ingresa un valor válido.',
+    badInput: 'Ingresa un valor válido.'
+};
+
+function describeValidity(control) {
+    if (control.validity.customError) return control.validationMessage;
+    const reason = Object.keys(validationMessages).find((key) => control.validity[key]);
+    return reason ? validationMessages[reason] : '';
+}
+
+/** Fields without a hand-written .invalid-feedback get one generated from their validity state. */
+function syncFeedback(control) {
+    if (!control.willValidate || control.type === 'hidden') return;
+    const parent = control.parentElement;
+    if (!parent) return;
+    let feedback = Array.from(parent.children).find((child) => child.classList.contains('invalid-feedback'));
+    if (!feedback) {
+        feedback = document.createElement('div');
+        feedback.className = 'invalid-feedback';
+        feedback.dataset.generated = '';
+        control.insertAdjacentElement('afterend', feedback);
+    }
+    if ('generated' in feedback.dataset) feedback.textContent = describeValidity(control);
+}
+
+document.querySelectorAll('form.needs-validation').forEach((form) => {
+    form.noValidate = true;
+    const confirmation = form.querySelector('[data-match]');
+    const syncMatch = () => {
+        if (!confirmation) return;
+        const original = form.querySelector(confirmation.dataset.match);
+        confirmation.setCustomValidity(original && confirmation.value !== original.value ? 'Las contraseñas no coinciden.' : '');
+    };
+    const refresh = () => {
+        syncMatch();
+        form.querySelectorAll('input, select, textarea').forEach(syncFeedback);
+    };
+    form.addEventListener('input', () => {
+        if (form.classList.contains('was-validated')) refresh(); else syncMatch();
+    });
+    form.addEventListener('submit', (event) => {
+        refresh();
+        if (!form.checkValidity()) {
+            event.preventDefault();
+            event.stopPropagation();
+            form.querySelector(':invalid')?.focus();
+        }
+        form.classList.add('was-validated');
+    });
+});

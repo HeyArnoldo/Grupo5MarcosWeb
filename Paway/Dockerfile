@@ -21,7 +21,10 @@ RUN apt-get update \
 COPY --from=build --chown=10001:10001 /build/target/*.jar ./paway.jar
 USER 10001:10001
 
+# The image is meant to run behind HTTPS (Coolify): cookies are Secure by default, and the app
+# refuses to start with the development JWT secret while Secure cookies are on.
 ENV PORT=8080 \
+    PAWAY_COOKIE_SECURE=true \
     TZ=America/Lima \
     JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75.0"
 EXPOSE 8080

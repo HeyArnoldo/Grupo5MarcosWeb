@@ -24,12 +24,16 @@
             <td class="text-nowrap" th:text="'S/ ' + ${shipment.total}"></td>
             <td><span th:replace="~{fragments/components :: badge(${shipment.status})}"></span></td>
             <td class="text-nowrap">
-                <a th:if="${admin}" class="btn btn-sm btn-outline-secondary" th:href="@{/admin/envios/{id}(id=${shipment.id})}" th:aria-label="'Ver envío ' + ${shipment.guide}">Ver</a>
-                <a th:unless="${admin}" class="btn btn-sm btn-outline-secondary" th:href="@{/rastrear(guide=${shipment.guide})}">Rastrear</a>
-                <a th:if="${admin and shipment.status.name() != 'CANCELLED'}" class="btn btn-sm btn-outline-danger" th:href="@{/admin/envios/{id}/editar(id=${shipment.id})}">Editar</a>
+                <a th:if="${admin}" class="btn btn-sm btn-outline-secondary" data-bs-toggle="tooltip" data-bs-title="Ver detalle y cambiar el estado" th:href="@{/admin/envios/{id}(id=${shipment.id})}" th:aria-label="'Ver envío ' + ${shipment.guide}">Ver</a>
+                <a th:unless="${admin}" class="btn btn-sm btn-outline-secondary" data-bs-toggle="tooltip" data-bs-title="Consulta el historial público de esta guía" th:href="@{/rastrear(guide=${shipment.guide})}">Rastrear</a>
+                <a th:if="${admin and shipment.status.name() != 'CANCELLED'}" class="btn btn-sm btn-outline-danger" data-bs-toggle="tooltip" data-bs-title="Editar los datos del envío" th:href="@{/admin/envios/{id}/editar(id=${shipment.id})}">Editar</a>
                 <form th:if="${admin and shipment.status.name() != 'CANCELLED'}" class="d-inline" method="post"
-                      th:action="@{/admin/envios/{id}/anular(id=${shipment.id})}" data-confirm="¿Deseas anular este envío? Su historial se conservará.">
-                    <button type="submit" class="btn btn-sm btn-outline-danger">Anular</button>
+                      th:id="${'cancel-' + shipment.id}" th:action="@{/admin/envios/{id}/anular(id=${shipment.id})}">
+                    <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#confirmModal"
+                            data-paway-tooltip data-bs-title="Anula el envío y conserva su historial"
+                            th:data-confirm-form="${'cancel-' + shipment.id}" data-confirm-title="Anular envío"
+                            th:data-confirm-message="${'¿Deseas anular el envío ' + shipment.guide + '? Su historial se conservará.'}"
+                            data-confirm-label="Sí, anular" data-confirm-variant="danger">Anular</button>
                 </form>
             </td>
         </tr>
@@ -45,6 +49,7 @@
             <option value="">Selecciona una provincia</option>
             <option th:each="destination : ${destinations}" th:value="${destination.code}" th:text="${destination.name}"></option>
         </select>
+        <div class="invalid-feedback">Selecciona la provincia de destino.</div>
         <div class="text-danger small" th:errors="*{province}"></div>
     </div>
     <div class="col-md-6">
@@ -55,24 +60,46 @@
                 <option th:each="district : ${destination.districts}" th:value="${district}" th:text="${district}"></option>
             </optgroup>
         </select>
+        <div class="invalid-feedback">Selecciona el distrito de destino.</div>
         <div class="text-danger small" th:errors="*{district}"></div>
         <p class="text-danger small mb-0" data-destination-error role="alert"></p>
     </div>
     <div class="col-md-6">
-        <label for="category" class="form-label">Categoría</label>
+        <div class="d-flex align-items-center gap-1 mb-2">
+            <label for="category" class="form-label mb-0">Categoría</label>
+            <button type="button" class="info-trigger" tabindex="0" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top"
+                    data-bs-title="Recargo por categoría"
+                    data-bs-content="Cada categoría suma un recargo fijo por paquete: Textil y Otros S/ 0.00, Hogar e higiene S/ 2.00, Tecnología S/ 5.00 y Joyería S/ 13.00."
+                    aria-label="Más información sobre la categoría"><i class="bi bi-info-circle" aria-hidden="true"></i></button>
+        </div>
         <select id="category" class="form-select" th:field="*{category}" required>
             <option th:each="category : ${categories}" th:value="${category.code}" th:text="${category.name}"></option>
         </select>
+        <div class="invalid-feedback">Selecciona una categoría.</div>
         <div class="text-danger small" th:errors="*{category}"></div>
     </div>
     <div class="col-md-3">
-        <label for="weight" class="form-label">Peso por paquete (kg)</label>
+        <div class="d-flex align-items-center gap-1 mb-2">
+            <label for="weight" class="form-label mb-0">Peso por paquete (kg)</label>
+            <button type="button" class="info-trigger" tabindex="0" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top"
+                    data-bs-title="Peso y sobrepeso"
+                    data-bs-content="Cada paquete incluye 2 kg. Por cada kg adicional se cobra S/ 3.00. Puedes usar decimales, por ejemplo 2.5."
+                    aria-label="Más información sobre el peso"><i class="bi bi-info-circle" aria-hidden="true"></i></button>
+        </div>
         <input id="weight" class="form-control" type="number" min="0.01" max="1000" step="0.01" th:field="*{weight}" required>
+        <div class="invalid-feedback">Ingresa un peso entre 0.01 y 1000 kg.</div>
         <div class="text-danger small" th:errors="*{weight}"></div>
     </div>
     <div class="col-md-3">
-        <label for="quantity" class="form-label">Cantidad de paquetes</label>
+        <div class="d-flex align-items-center gap-1 mb-2">
+            <label for="quantity" class="form-label mb-0">Cantidad de paquetes</label>
+            <button type="button" class="info-trigger" tabindex="0" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top"
+                    data-bs-title="Cantidad"
+                    data-bs-content="Número de paquetes iguales. El importe por paquete se multiplica por esta cantidad (de 1 a 100)."
+                    aria-label="Más información sobre la cantidad"><i class="bi bi-info-circle" aria-hidden="true"></i></button>
+        </div>
         <input id="quantity" class="form-control" type="number" min="1" max="100" step="1" th:field="*{quantity}" required>
+        <div class="invalid-feedback">Ingresa una cantidad entera entre 1 y 100.</div>
         <div class="text-danger small" th:errors="*{quantity}"></div>
     </div>
 </div>

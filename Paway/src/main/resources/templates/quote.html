@@ -5,7 +5,7 @@
     <div class="page-heading"><span class="icon-tile"><i class="bi bi-calculator" aria-hidden="true"></i></span><div><p class="section-eyebrow">Planifica tu envío</p><h1 class="fw-bold">Cotizador de envíos</h1><p class="text-body-secondary mb-0">Cuéntanos qué envías y a dónde va. Te mostramos una tarifa clara, paso a paso.</p></div></div>
     <div class="row g-4">
         <div class="col-lg-8">
-            <form class="card p-4" method="post" th:action="@{/cotizar}" th:object="${quoteForm}">
+            <form class="card p-4 needs-validation" method="post" th:action="@{/cotizar}" th:object="${quoteForm}" novalidate>
                 <div class="alert alert-danger" th:if="${#fields.hasAnyErrors()}" role="alert">
                     <strong>Revisa los datos de la cotización.</strong>
                     <ul class="mb-0"><li th:each="error : ${#fields.globalErrors()}" th:text="${error}"></li></ul>
@@ -13,7 +13,7 @@
                 <div th:replace="~{fragments/components :: quoteFields}"></div>
                 <div class="d-flex flex-wrap gap-2 mt-4">
                     <button class="btn btn-paway" type="submit"><i class="bi bi-calculator me-2" aria-hidden="true"></i>Calcular tarifa</button>
-                    <button class="btn btn-outline-danger" type="submit" name="requestShipment" value="true">Solicitar envío <i class="bi bi-arrow-right ms-2" aria-hidden="true"></i></button>
+                    <button class="btn btn-outline-danger" type="submit" name="requestShipment" value="true" data-bs-toggle="tooltip" data-bs-title="Guarda esta cotización y continúa con el registro del envío">Solicitar envío <i class="bi bi-arrow-right ms-2" aria-hidden="true"></i></button>
                 </div>
                 <p class="small text-body-secondary mt-3 mb-0">Al solicitar el envío, conservaremos tu cotización para completar los datos del destinatario.</p>
             </form>

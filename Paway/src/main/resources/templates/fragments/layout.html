@@ -96,11 +96,34 @@
         </div>
     </nav>
 </header>
-<div class="container mt-4" th:if="${message != null or error != null}">
-    <div th:if="${message != null}" class="alert alert-success" role="status" th:text="${message}"></div>
-    <div th:if="${error != null}" class="alert alert-danger" role="alert" th:text="${error}"></div>
+<div class="container mt-4" th:if="${error != null}">
+    <div class="alert alert-danger" role="alert" th:text="${error}"></div>
 </div>
+<div class="toast-container position-fixed top-0 end-0 p-3 paway-toasts" th:if="${message != null}">
+    <div class="toast paway-toast align-items-center border-0" role="status" aria-live="polite" aria-atomic="true" data-paway-toast data-bs-delay="8000">
+        <div class="d-flex">
+            <div class="toast-body"><i class="bi bi-check-circle-fill text-success me-2" aria-hidden="true"></i><span th:text="${message}"></span></div>
+            <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="Cerrar aviso"></button>
+        </div>
+    </div>
+</div>
+<noscript th:if="${message != null}"><div class="container mt-4"><div class="alert alert-success" role="status" th:text="${message}"></div></div></noscript>
 <main th:replace="${content}"></main>
+<div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="confirmModalTitle">Confirmar acción</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body"><p class="mb-0" id="confirmModalMessage"></p></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-paway" id="confirmModalAccept">Confirmar</button>
+            </div>
+        </div>
+    </div>
+</div>
 <footer class="paway-footer mt-auto">
     <div class="container py-5">
         <div class="row g-4 footer-main">

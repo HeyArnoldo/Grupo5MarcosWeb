@@ -24,6 +24,33 @@
         <a class="action-tile" th:href="@{/cotizar}"><i class="bi bi-calculator" aria-hidden="true"></i><span><strong>Cotizar</strong><small>Conoce tu tarifa antes de enviar</small></span><i class="bi bi-arrow-up-right action-arrow" aria-hidden="true"></i></a>
     </nav>
 
+    <section class="container home-carousel" aria-labelledby="carousel-title">
+        <h2 id="carousel-title" class="visually-hidden">Conoce el servicio de Paway</h2>
+        <div id="homeCarousel" class="carousel slide paway-carousel" data-bs-ride="carousel" data-bs-pause="hover" aria-roledescription="carrusel" aria-label="Servicios de Paway">
+            <div class="carousel-indicators">
+                <button type="button" data-bs-target="#homeCarousel" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Ir a la diapositiva 1"></button>
+                <button type="button" data-bs-target="#homeCarousel" data-bs-slide-to="1" aria-label="Ir a la diapositiva 2"></button>
+                <button type="button" data-bs-target="#homeCarousel" data-bs-slide-to="2" aria-label="Ir a la diapositiva 3"></button>
+            </div>
+            <div class="carousel-inner">
+                <div class="carousel-item active" data-bs-interval="6000">
+                    <img class="d-block w-100" th:src="@{/images/warehouse-stock.jpg}" alt="Almacén con paquetes organizados" width="1000" height="667">
+                    <div class="carousel-caption"><h3>Tu paquete, bien resguardado</h3><p class="d-none d-sm-block">Cotiza según destino, peso y categoría antes de enviar.</p><a class="btn btn-paway btn-sm" th:href="@{/cotizar}">Cotizar ahora</a></div>
+                </div>
+                <div class="carousel-item" data-bs-interval="6000">
+                    <img class="d-block w-100" th:src="@{/images/delivery-stock.jpg}" alt="Paquetes preparados dentro de un vehículo de reparto" width="1000" height="667" loading="lazy">
+                    <div class="carousel-caption"><h3>Cobertura en cuatro destinos</h3><p class="d-none d-sm-block">Lima, Huarochirí, Huaral y Cañete, con tarifas claras desde el inicio.</p><a class="btn btn-paway btn-sm" th:href="@{/cliente/envios/nuevo}">Hacer un envío</a></div>
+                </div>
+                <div class="carousel-item" data-bs-interval="6000">
+                    <img class="d-block w-100" th:src="@{/images/paway-city-banner.svg}" alt="Ciudad y vehículos de reparto al atardecer" width="1200" height="500" loading="lazy">
+                    <div class="carousel-caption"><h3>Sigue cada paso de tu envío</h3><p class="d-none d-sm-block">Ingresa tu guía y consulta el historial de estados.</p><a class="btn btn-paway btn-sm" th:href="@{/rastrear}">Rastrear mi guía</a></div>
+                </div>
+            </div>
+            <button class="carousel-control-prev" type="button" data-bs-target="#homeCarousel" data-bs-slide="prev"><span class="carousel-control-prev-icon" aria-hidden="true"></span><span class="visually-hidden">Anterior</span></button>
+            <button class="carousel-control-next" type="button" data-bs-target="#homeCarousel" data-bs-slide="next"><span class="carousel-control-next-icon" aria-hidden="true"></span><span class="visually-hidden">Siguiente</span></button>
+        </div>
+    </section>
+
     <section class="container home-content">
         <div class="section-heading d-flex flex-wrap justify-content-between align-items-end gap-3"><div><p class="section-eyebrow">Siempre más cerca</p><h2>Tu envío, sin complicaciones.</h2><p class="text-body-secondary mb-0">Todo lo que necesitas saber antes de empezar.</p></div><a class="step-link" th:href="@{/cotizar}">Preparar mi envío <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div>
         <div class="row g-4">
